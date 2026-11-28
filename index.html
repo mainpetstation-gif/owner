@@ -11,6 +11,74 @@
         body { font-family: 'Sarabun', sans-serif; -webkit-tap-highlight-color: transparent; font-size: 18px; }
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+
+        /* จัด Layout เอกสาร A4 สำหรับสั่งพิมพ์ออกเครื่องปริ้นจริง ไม่ตกหน้า */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 12mm;
+            }
+            body {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            body > * {
+                display: none !important;
+            }
+            #receipt-modal-preview {
+                display: block !important;
+                position: static !important;
+                inset: auto !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                height: auto !important;
+                max-height: none !important;
+                overflow: visible !important;
+            }
+            #receipt-modal-preview > div {
+                box-shadow: none !important;
+                border: none !important;
+                border-radius: 0 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                max-height: none !important;
+                overflow: visible !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #receipt-preview-container {
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                overflow: visible !important;
+                width: 100% !important;
+                font-size: 12pt !important;
+                line-height: 1.45 !important;
+            }
+            #receipt-preview-container table {
+                width: 100% !important;
+                page-break-inside: auto;
+            }
+            #receipt-preview-container tr {
+                page-break-inside: avoid;
+                page-break-after: auto;
+            }
+            #receipt-preview-container thead {
+                display: table-header-group;
+            }
+            #receipt-preview-container .summary-box-print {
+                page-break-inside: avoid;
+            }
+        }
     </style>
 </head>
 <body class="bg-slate-900 text-gray-900 min-h-screen flex flex-col selection:bg-red-600 selection:text-white text-lg pb-28 lg:pb-0">
@@ -193,13 +261,18 @@
 
     <!-- ================= Modals อื่นๆ ================= -->
     <div id="staff-report-modal" class="hidden fixed inset-0 bg-black/80 z-[150] flex items-center justify-center p-4 backdrop-blur-md">
-        <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl p-6 relative flex flex-col max-h-[90vh]">
+        <div class="bg-white w-full max-w-3xl rounded-3xl shadow-2xl p-6 relative flex flex-col max-h-[90vh]">
             <button onclick="closeStaffReportModal()" class="absolute top-4 right-4 text-gray-600 font-bold text-xl bg-gray-200 w-10 h-10 rounded-full flex items-center justify-center">✕</button>
             <h3 class="text-xl font-bold text-red-700 mb-4">📦 ประวัติคำสั่งซื้อออนไลน์</h3>
             <div class="overflow-y-auto flex-grow rounded-2xl border-2 border-gray-200">
                 <table class="w-full text-left text-base">
                     <thead class="bg-red-50 text-red-900 font-bold">
-                        <tr><th class="p-3.5">เลขที่ / วันเวลา</th><th class="p-3.5">ร้านค้า</th><th class="p-3.5 text-right">ยอดสุทธิ</th></tr>
+                        <tr>
+                            <th class="p-3.5">เลขที่ / วันเวลา</th>
+                            <th class="p-3.5">ร้านค้า</th>
+                            <th class="p-3.5 text-right">ยอดสุทธิ</th>
+                            <th class="p-3.5 text-center">จัดการ</th>
+                        </tr>
                     </thead>
                     <tbody id="staffReportTableBody" class="divide-y"></tbody>
                 </table>
@@ -327,12 +400,15 @@
     <!-- ================= Pop-up แสดงบิลขนาด A4 ================= -->
     <div id="receipt-modal-preview" class="hidden fixed inset-0 bg-black/80 z-[170] flex items-center justify-center p-3 backdrop-blur-md">
         <div class="bg-white w-full max-w-3xl rounded-3xl shadow-2xl p-6 relative max-h-[92vh] flex flex-col">
-            <button onclick="closeReceiptModalPreview()" class="absolute top-4 right-4 text-gray-600 font-bold text-xl bg-gray-200 w-10 h-10 rounded-full flex items-center justify-center">✕</button>
-            <h3 class="text-lg font-bold text-red-700 mb-3 flex items-center gap-2"><span>📄</span> ตัวอย่างบิลขนาด A4 (ตรวจสอบความถูกต้อง)</h3>
+            <button onclick="closeReceiptModalPreview()" class="no-print absolute top-4 right-4 text-gray-600 font-bold text-xl bg-gray-200 w-10 h-10 rounded-full flex items-center justify-center">✕</button>
+            <h3 class="no-print text-lg font-bold text-red-700 mb-3 flex items-center gap-2"><span>📄</span> ตัวอย่างบิลขนาด A4 (ตรวจสอบความถูกต้อง)</h3>
             
             <div class="overflow-y-auto flex-grow border-2 border-gray-200 rounded-2xl p-5 bg-white shadow-inner text-sm" id="receipt-preview-container"></div>
             
-            <div class="pt-4 flex justify-end">
+            <div class="no-print pt-4 flex justify-end gap-3">
+                <button onclick="printReceiptA4()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-6 py-3 rounded-xl text-base shadow flex items-center gap-2 transition active:scale-95">
+                    <span>🖨️</span> พิมพ์บิล (Print)
+                </button>
                 <button onclick="closeReceiptModalPreview()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold px-6 py-3 rounded-xl text-base">ปิดหน้าต่าง</button>
             </div>
         </div>
@@ -824,6 +900,7 @@
                 date: now.toLocaleDateString('th-TH'),
                 time: now.toLocaleTimeString('th-TH'),
                 member: selectedMemberData ? `${selectedMemberData.petName} (${selectedMemberData.ownerName})` : 'ทั่วไป',
+                memberObj: selectedMemberData ? JSON.parse(JSON.stringify(selectedMemberData)) : null,
                 subtotal: currentSubtotal,
                 discount: discount,
                 vat: vat,
@@ -840,6 +917,10 @@
             document.getElementById('receipt-modal-preview').classList.remove('hidden');
         }
         function closeReceiptModalPreview() { document.getElementById('receipt-modal-preview').classList.add('hidden'); }
+
+        function printReceiptA4() {
+            window.print();
+        }
 
         function buildReceiptHTML(bill, containerId) {
             let itemsHtml = '';
@@ -892,7 +973,7 @@
                     </thead>
                     <tbody>${itemsHtml}</tbody>
                 </table>
-                <div class="flex justify-between items-start text-xs bg-red-50/50 p-3 rounded-2xl border border-red-100">
+                <div class="summary-box-print flex justify-between items-start text-xs bg-red-50/50 p-3 rounded-2xl border border-red-100">
                     <div>
                         <p class="font-bold text-gray-800">หมายเหตุ:</p>
                         <p class="italic text-gray-500">- จัดส่งด่วน สุราษฎร์ธานี (รวมรายการสินค้าคงค้างส่ง 0 บาท) -</p>
@@ -1110,18 +1191,64 @@
             document.getElementById('staff-report-modal').classList.remove('hidden');
             const tbody = document.getElementById('staffReportTableBody');
             tbody.innerHTML = '';
-            if(completedSalesBills.length === 0) { tbody.innerHTML = `<tr><td colspan="3" class="text-center py-8 text-gray-500 text-lg font-bold">ยังไม่มีประวัติคำสั่งซื้อ</td></tr>`; return; }
-            completedSalesBills.forEach(b => {
+            if(completedSalesBills.length === 0) { tbody.innerHTML = `<tr><td colspan="4" class="text-center py-8 text-gray-500 text-lg font-bold">ยังไม่มีประวัติคำสั่งซื้อ</td></tr>`; return; }
+            completedSalesBills.forEach((b, idx) => {
                 tbody.innerHTML += `
                     <tr class="border-b">
                         <td class="p-3.5 font-mono font-bold text-base">${b.taxId}<br><span class="text-sm text-gray-500 font-normal">${b.date} ${b.time}</span></td>
                         <td class="p-3.5 font-bold text-base">${b.member}</td>
                         <td class="p-3.5 text-right font-black text-red-700 text-lg">${b.net.toLocaleString(undefined, {minimumFractionDigits: 2})} ฿</td>
+                        <td class="p-3.5 text-center">
+                            <div class="flex items-center justify-center gap-2">
+                                <button onclick="editOrderFromHistory(${idx})" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold px-3 py-2 rounded-xl text-sm transition" title="ดึงรายการกลับไปแก้ไข">
+                                    ✏️ แก้ไข
+                                </button>
+                                <button onclick="cancelOrderFromHistory(${idx})" class="bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 font-bold px-3 py-2 rounded-xl text-sm transition" title="ยกเลิกคำสั่งซื้อนี้">
+                                    ❌ ยกเลิก
+                                </button>
+                            </div>
+                        </td>
                     </tr>
                 `;
             });
         }
         function closeStaffReportModal() { document.getElementById('staff-report-modal').classList.add('hidden'); }
+
+        function editOrderFromHistory(idx) {
+            const bill = completedSalesBills[idx];
+            if (!bill) return;
+
+            if (cartItems.length > 0) {
+                const overwrite = confirm('⚠️ ขณะนี้มีสินค้าค้างอยู่ในตะกร้า ต้องการล้างตะกร้าปัจจุบันและดึงรายการจากบิล ' + bill.taxId + ' มาแก้ไขแทนหรือไม่?');
+                if (!overwrite) return;
+            } else {
+                const confirmEdit = confirm('ต้องการดึงคำสั่งซื้อเลขที่ ' + bill.taxId + ' กลับไปแก้ไขในตะกร้าสินค้าหรือไม่? (รายการเดิมในประวัติจะถูกลบออกเพื่อให้ยืนยันบิลใหม่)');
+                if (!confirmEdit) return;
+            }
+
+            cartItems = JSON.parse(JSON.stringify(bill.items));
+            if (bill.memberObj) {
+                selectedMemberData = JSON.parse(JSON.stringify(bill.memberObj));
+            }
+            completedSalesBills.splice(idx, 1);
+            currentConfirmedBill = null;
+
+            renderCart();
+            closeStaffReportModal();
+            alert('✅ ดึงรายการจากบิล ' + bill.taxId + ' กลับเข้าตะกร้าเรียบร้อยแล้ว สามารถแก้ไขรายการและกดชำระเงินใหม่ได้ทันทีค่ะ');
+        }
+
+        function cancelOrderFromHistory(idx) {
+            const bill = completedSalesBills[idx];
+            if (!bill) return;
+
+            const confirmCancel = confirm('⚠️ ยืนยันการยกเลิกคำสั่งซื้อเลขที่ ' + bill.taxId + ' ของร้าน ' + bill.member + ' หรือไม่?\n(เมื่อยกเลิกแล้วรายการนี้จะถูกลบออกจากประวัติทันที)');
+            if (!confirmCancel) return;
+
+            completedSalesBills.splice(idx, 1);
+            openStaffReportModal();
+            alert('🗑️ ยกเลิกคำสั่งซื้อเลขที่ ' + bill.taxId + ' เรียบร้อยแล้วค่ะ');
+        }
 
         function openHoldBillModal() {
             document.getElementById('hold-bill-modal').classList.remove('hidden');

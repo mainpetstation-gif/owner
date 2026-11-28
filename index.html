@@ -360,6 +360,7 @@
         let selectedMemberData = null;
         let completedSalesBills = [];
         let isMixedPaymentValid = true;
+        let currentConfirmedBill = null;
 
         let membersData = [
             { petName: "เพ็ทช็อปสุราษฎร์", ownerName: "คุณธัญวลัย", address: "ตลาดศาลเจ้า อ.เมือง สุราษฎร์ธานี", phone: "0813143599" },
@@ -668,6 +669,7 @@
 
         function openCheckoutModal() {
             if (cartItems.length === 0) { alert('กรุณาเลือกสินค้าใส่ตะกร้าก่อน'); return; }
+            currentConfirmedBill = null;
             currentSubtotal = cartItems.reduce((sum, i) => sum + (i.price * i.qty), 0);
             document.getElementById('pay-modal-total').innerText = currentSubtotal.toLocaleString() + ' ฿';
             
@@ -787,17 +789,23 @@
             const confirmed = confirm("⚠️ คำเตือนสำคัญจากทางร้าน\n\nคุณได้ตรวจสอบรายการสั่งซื้อเรียบร้อยแล้ว ทางร้านจะไม่รับผิดชอบใดๆ ทั้งสิ้นหากท่านสั่งสินค้าผิดรุ่น ผิดขนาด หรือต้องการแก้ไขบิลหลังจากยืนยันรายการนี้ ท่านจะต้องทำรายการสั่งซื้อใหม่ทั้งหมดเท่านั้น\n\nกด 'OK' เพื่อยอมรับและดำเนินการต่อ");
             if (!confirmed) return;
 
+            currentConfirmedBill = generateBillData();
+            completedSalesBills.unshift(currentConfirmedBill);
+            clearCart();
+
             btnInitial.classList.add('hidden');
             document.getElementById('post-confirm-actions').classList.remove('hidden');
-            alert("✅ ยืนยันการจ่ายเงินสำเร็จ! ตอนนี้ท่านสามารถตรวจสอบบิล A4 หรือบันทึก PDF / ส่ง LINE OA ได้แล้วค่ะ");
+            alert("✅ ยืนยันการจ่ายเงินสำเร็จ! บันทึกรายการเข้าสู่ประวัติเรียบร้อยแล้ว ตอนนี้ท่านสามารถตรวจสอบบิล A4 หรือบันทึก PDF / ส่ง LINE OA ได้แล้วค่ะ");
         }
 
         function generateBillData() {
+            if (currentConfirmedBill) return currentConfirmedBill;
             const discount = (currentSubtotal * 2) / 100;
             const vat = (currentSubtotal - discount) * 0.07;
             const net = (currentSubtotal - discount) + vat;
             const now = new Date();
-            const orderId = "WH-" + now.getFullYear().toString() + String(now.getMonth() + 1).padStart(2, '0') + "001";
+            const runningNum = String(completedSalesBills.length + 1).padStart(3, '0');
+            const orderId = "WH-" + now.getFullYear().toString() + String(now.getMonth() + 1).padStart(2, '0') + runningNum;
             const method = document.querySelector('input[name="payMethod"]:checked').value;
 
             let payDetail = method;
@@ -918,7 +926,6 @@
 
             html2pdf().from(element).set(opt).save().then(() => {
                 element.classList.add('hidden');
-                completedSalesBills.unshift(bill);
             });
         }
 
@@ -936,8 +943,6 @@
 
             const lineShareUrl = `https://line.me/R/msg/text/?` + encodeURIComponent(lineMessage);
             window.open(lineShareUrl, '_blank');
-
-            completedSalesBills.unshift(bill);
         }
 
         function renderCart() {
@@ -1109,9 +1114,9 @@
             completedSalesBills.forEach(b => {
                 tbody.innerHTML += `
                     <tr class="border-b">
-                        <td class="p-3.5 font-mono font-bold text-base">${b.taxId}<br><span class="text-sm text-gray-500 font-normal">${b.date}</span></td>
+                        <td class="p-3.5 font-mono font-bold text-base">${b.taxId}<br><span class="text-sm text-gray-500 font-normal">${b.date} ${b.time}</span></td>
                         <td class="p-3.5 font-bold text-base">${b.member}</td>
-                        <td class="p-3.5 text-right font-black text-red-700 text-lg">${b.net.toLocaleString()} ฿</td>
+                        <td class="p-3.5 text-right font-black text-red-700 text-lg">${b.net.toLocaleString(undefined, {minimumFractionDigits: 2})} ฿</td>
                     </tr>
                 `;
             });

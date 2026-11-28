@@ -303,7 +303,7 @@
             </div>
 
             <div class="pt-2">
-                <button onclick="handleConfirmPaymentClick()" id="btn-initial-confirm" disabled class="w-full bg-slate-800 text-white font-black py-4.5 rounded-2xl text-lg shadow flex items-center justify-center gap-2 opacity-50 cursor-not-allowed">
+                <button type="button" onclick="handleConfirmPaymentClick()" id="btn-initial-confirm" class="w-full bg-slate-800 text-white font-black py-4.5 rounded-2xl text-lg shadow flex items-center justify-center gap-2">
                     <span>✅</span> ยืนยันการจ่ายเงิน
                 </button>
             </div>
@@ -688,7 +688,6 @@
 
             document.getElementById('btn-initial-confirm').classList.remove('hidden');
             document.getElementById('post-confirm-actions').classList.add('hidden');
-            checkSlipUploaded();
             handlePaymentMethodChange();
             closeMobileCartModal();
             document.getElementById('checkout-modal').classList.remove('hidden');
@@ -703,7 +702,7 @@
             document.getElementById('mixed-payment-box').classList.toggle('hidden', method !== 'mixed');
             
             const slipBox = document.getElementById('payment-slip-box');
-            if (method === 'cash') {
+            if (method === 'cash' || method === 'debt') {
                 slipBox.classList.add('hidden');
             } else {
                 slipBox.classList.remove('hidden');
@@ -747,16 +746,17 @@
             const method = document.querySelector('input[name="payMethod"]:checked').value;
             const btnInitial = document.getElementById('btn-initial-confirm');
 
-            if (method === 'cash') {
-                document.getElementById('slip-warning-text').innerText = "✅ ชำระด้วยเงินสด (ไม่ต้องแนบสลิป)";
+            if (method === 'cash' || method === 'debt') {
+                document.getElementById('slip-warning-text').innerText = method === 'cash' ? "✅ ชำระด้วยเงินสด (ไม่ต้องแนบสลิป)" : "✅ ชำระแบบเครดิต (ไม่ต้องแนบสลิป)";
                 document.getElementById('slip-warning-text').className = "text-sm text-emerald-800 font-bold";
                 btnInitial.disabled = false;
+                btnInitial.removeAttribute('disabled');
                 btnInitial.classList.remove('opacity-50', 'cursor-not-allowed');
                 return;
             }
 
             const slipInput = document.getElementById('payment-slip-file');
-            const hasSlip = slipInput.files.length > 0;
+            const hasSlip = slipInput && slipInput.files && slipInput.files.length > 0;
             const warningText = document.getElementById('slip-warning-text');
             const mixedValid = (method !== 'mixed' || isMixedPaymentValid);
 
@@ -764,6 +764,7 @@
                 warningText.innerText = "✅ แนบหลักฐานการชำระเงินเรียบร้อยแล้ว";
                 warningText.className = "text-sm text-emerald-800 font-bold";
                 btnInitial.disabled = false;
+                btnInitial.removeAttribute('disabled');
                 btnInitial.classList.remove('opacity-50', 'cursor-not-allowed');
             } else {
                 if (!hasSlip) {
@@ -774,24 +775,27 @@
                     warningText.className = "text-sm text-red-700 font-bold";
                 }
                 btnInitial.disabled = true;
+                btnInitial.setAttribute('disabled', 'disabled');
                 btnInitial.classList.add('opacity-50', 'cursor-not-allowed');
             }
         }
 
         function handleConfirmPaymentClick() {
+            const btnInitial = document.getElementById('btn-initial-confirm');
+            if (btnInitial.disabled) return;
+
             const confirmed = confirm("⚠️ คำเตือนสำคัญจากทางร้าน\n\nคุณได้ตรวจสอบรายการสั่งซื้อเรียบร้อยแล้ว ทางร้านจะไม่รับผิดชอบใดๆ ทั้งสิ้นหากท่านสั่งสินค้าผิดรุ่น ผิดขนาด หรือต้องการแก้ไขบิลหลังจากยืนยันรายการนี้ ท่านจะต้องทำรายการสั่งซื้อใหม่ทั้งหมดเท่านั้น\n\nกด 'OK' เพื่อยอมรับและดำเนินการต่อ");
             if (!confirmed) return;
 
-            document.getElementById('btn-initial-confirm').classList.add('hidden');
+            btnInitial.classList.add('hidden');
             document.getElementById('post-confirm-actions').classList.remove('hidden');
             alert("✅ ยืนยันการจ่ายเงินสำเร็จ! ตอนนี้ท่านสามารถตรวจสอบบิล A4 หรือบันทึก PDF / ส่ง LINE OA ได้แล้วค่ะ");
         }
 
         function generateBillData() {
-            const netStr = document.getElementById('cartTotalPrice').innerText.replace(/,/g, '').replace(' ฿', '');
-            const net = parseFloat(netStr) || 0;
             const discount = (currentSubtotal * 2) / 100;
             const vat = (currentSubtotal - discount) * 0.07;
+            const net = (currentSubtotal - discount) + vat;
             const now = new Date();
             const orderId = "WH-" + now.getFullYear().toString() + String(now.getMonth() + 1).padStart(2, '0') + "001";
             const method = document.querySelector('input[name="payMethod"]:checked').value;
@@ -818,7 +822,7 @@
                 net: net,
                 items: JSON.parse(JSON.stringify(cartItems)),
                 payMethod: payDetail,
-                hasSlip: method !== 'cash'
+                hasSlip: method !== 'cash' && method !== 'debt'
             };
         }
 
@@ -844,7 +848,7 @@
                 `;
             });
 
-            let slipStatusText = bill.hasSlip ? '📸(แนบสลิปแล้ว)' : '💵(ชำระด้วยเงินสด - ไม่ต้องแนบสลิป)';
+            let slipStatusText = bill.hasSlip ? '📸(แนบสลิปแล้ว)' : '💵(ไม่ต้องแนบสลิป)';
 
             document.getElementById(containerId).innerHTML = `
                 <div class="border-b-2 border-red-700 pb-4 mb-4 flex justify-between items-start">
